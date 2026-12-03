@@ -1,4 +1,5 @@
-plot_graph <- function(outcome_num,
+plot_graph <- function(
+  outcome_num,
   sub_selec,
   exp_selec,
   model_selec,
@@ -18,132 +19,153 @@ plot_graph <- function(outcome_num,
         grepl("^exp_prop(_|$)", term)
     )
   df <- df %>%
-    { if (page_num != 3) {
+    {
+      if (page_num != 3) {
         mutate(
           .,
           exposure = if_else(exposure == "practice_region" |
-          exposure == "practice_rurality",
+            exposure == "practice_rurality",
           substring(term, nchar("exp_prop_") + 1),
           exposure
-          ) ) } else {
+          )
+        )
+      } else {
         mutate(
           .,
           exposure = substring(term, nchar("exp_prop_") + 1)
-        ) }} %>%
-        mutate (
-          lci = if_else(grepl("ref", term), 1, lci),
-          uci = if_else(grepl("ref", term), 1, uci),
-
-         exposure_type = ifelse(exposure %in% practice_characteristics,
-         "Practice Characteristics",
-         "Patient Case-mix"
         )
-
+      }
+    } %>%
+    mutate(
+      lci = if_else(grepl("ref", term), 1, lci),
+      uci = if_else(grepl("ref", term), 1, uci),
+      exposure_type = ifelse(exposure %in% practice_characteristics,
+        "Practice Characteristics",
+        "Patient Case-mix"
+      )
     ) %>%
     filter(
-       exposure %in% c(
-       if ("Region" %in% exp_selec) exposure_groups$Region else NULL,
-       if ("Rurality" %in% exp_selec) exposure_groups$Rurality else NULL,
-       unname(exposure_lookup[intersect(exp_selec, names(exposure_lookup))])
-      )  &
+      exposure %in% c(
+        if ("Region" %in% exp_selec) exposure_groups$Region else NULL,
+        if ("Rurality" %in% exp_selec) exposure_groups$Rurality else NULL,
+        unname(exposure_lookup[intersect(exp_selec, names(exposure_lookup))])
+      ) &
         cohort %in% names(time_periods)[match(time_selec, time_periods)]
     ) %>%
     mutate(
       # build interpretation sentence depending on characteristics of point
       interp = paste0("<b>Interpretation</b>: "),
-
       interp = ifelse(exposure %in% exposure_groups$Region,
-      paste0(interp, "Compared with practices in the East region, practices in the ", exposure, " region had "),
-      interp),
-
+        paste0(interp, "Compared with practices in the East region, practices in the ", exposure, " region had "),
+        interp
+      ),
       interp = ifelse(exposure %in% exposure_groups$Rurality,
-      paste0(interp, "Compared with practices in urban conurbations, practices in ", str_to_lower(exposure), " areas had "),
-      interp),
-      
-      interp = ifelse((exposure %in% exposure_groups$Region | exposure %in% exposure_groups$Rurality)
-       & irr > 1,
-      paste0(interp, format(round((irr - 1) * 100, 2), nsmall = 2),
-      "% higher ", outcome_interpretation[outcome],
-      " ",
-      cohort_interp[cohort]),
-      interp),
-
-      interp = ifelse((exposure %in% exposure_groups$Region | exposure %in% exposure_groups$Rurality)
-       & irr < 1, paste0(interp, format(round((1 - irr) * 100, 2), nsmall = 2),
-      "% lower ", outcome_interpretation[outcome], 
-      " ",
-      cohort_interp[cohort]),
-       interp),
-
+        paste0(interp, "Compared with practices in urban conurbations, practices in ", str_to_lower(exposure), " areas had "),
+        interp
+      ),
+      interp = ifelse((exposure %in% exposure_groups$Region | exposure %in% exposure_groups$Rurality) &
+        irr > 1,
+      paste0(
+        interp, format(round((irr - 1) * 100, 2), nsmall = 2),
+        "% higher ", outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
+      interp = ifelse((exposure %in% exposure_groups$Region | exposure %in% exposure_groups$Rurality) &
+        irr < 1, paste0(
+        interp, format(round((1 - irr) * 100, 2), nsmall = 2),
+        "% lower ", outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
       interp = ifelse(exposure == "list_size",
-      paste0(interp, "An increase in ", mad, " in practice list size was associated with a "),
-      interp),
-
-      interp = ifelse(exposure == "list_size"
-      & irr > 1,
-      paste0(interp, format(round((irr - 1) * 100, 2), nsmall = 2),
-      " % increase in ",
-      outcome_interpretation[outcome],
-      " ",
-      cohort_interp[cohort]),
-      interp),
-
-      interp = ifelse(exposure == "list_size"
-      & irr < 1,
-      paste0(interp, format(round((1 - irr) * 100, 2), nsmall = 2),
-      " % decrease in ",
-      outcome_interpretation[outcome],
-      " ",
-      cohort_interp[cohort]),
-      interp),
-
+        paste0(interp, "An increase in ", mad, " in practice list size was associated with a "),
+        interp
+      ),
+      interp = ifelse(exposure == "list_size" &
+        irr > 1,
+      paste0(
+        interp, format(round((irr - 1) * 100, 2), nsmall = 2),
+        " % increase in ",
+        outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
+      interp = ifelse(exposure == "list_size" &
+        irr < 1,
+      paste0(
+        interp, format(round((1 - irr) * 100, 2), nsmall = 2),
+        " % decrease in ",
+        outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
       interp = ifelse(exposure == "cons_mean",
-      paste0(interp, "An increase of ", mad, " per 1000 patients in monthly consultations was associated with a "),
-      interp),
-
-      interp = ifelse(exposure == "cons_mean"
-      & irr > 1,
-      paste0(interp, format(round((irr - 1) * 100, 2), nsmall = 2),
-      " % increase in ",
-      outcome_interpretation[outcome],
-      " ", cohort_interp[cohort]),
-      interp),
-
-      interp = ifelse(exposure == "cons_mean"
-      & irr < 1,
-      paste0(interp, format(round((1 - irr) * 100, 2), nsmall = 2),
-      " % decrease in ",
-      outcome_interpretation[outcome],
-      " ",
-      cohort_interp[cohort]),
-      interp),
-      
+        paste0(interp, "An increase of ", mad, " per 1000 patients in monthly consultations was associated with a "),
+        interp
+      ),
+      interp = ifelse(exposure == "cons_mean" &
+        irr > 1,
+      paste0(
+        interp, format(round((irr - 1) * 100, 2), nsmall = 2),
+        " % increase in ",
+        outcome_interpretation[outcome],
+        " ", cohort_interp[cohort]
+      ),
+      interp
+      ),
+      interp = ifelse(exposure == "cons_mean" &
+        irr < 1,
+      paste0(
+        interp, format(round((1 - irr) * 100, 2), nsmall = 2),
+        " % decrease in ",
+        outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
       interp = ifelse(exposure %in% names(case_mix),
-      paste0(interp, "An increase of ", mad, case_mix[exposure],
-      " in the practice was associated with a "),
-      interp),
-
-      interp = ifelse(exposure %in% names(case_mix)
-      & irr > 1,
-      paste0(interp, format(round((irr - 1) * 100, 2), nsmall = 2),
-      "% increase in ", outcome_interpretation[outcome],
-      " ",
-      cohort_interp[cohort]),
-      interp),
-
-      interp = ifelse(exposure %in% names(case_mix)
-      & irr < 1,
-      paste0(interp, format(round((1 - irr) * 100, 2), nsmall = 2),
-      "% decrease in ",
-      outcome_interpretation[outcome],
-      " ",
-      cohort_interp[cohort]),
-      interp),
-
-      interp = ifelse(exposure == "East (ref)"
-      | exposure == "Urban conurbation (ref)",
+        paste0(
+          interp, "An increase of ", mad, case_mix[exposure],
+          " in the practice was associated with a "
+        ),
+        interp
+      ),
+      interp = ifelse(exposure %in% names(case_mix) &
+        irr > 1,
+      paste0(
+        interp, format(round((irr - 1) * 100, 2), nsmall = 2),
+        "% increase in ", outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
+      interp = ifelse(exposure %in% names(case_mix) &
+        irr < 1,
+      paste0(
+        interp, format(round((1 - irr) * 100, 2), nsmall = 2),
+        "% decrease in ",
+        outcome_interpretation[outcome],
+        " ",
+        cohort_interp[cohort]
+      ),
+      interp
+      ),
+      interp = ifelse(exposure == "East (ref)" |
+        exposure == "Urban conurbation (ref)",
       paste0(""),
-      interp)
+      interp
+      )
     )
 
   # update error messages
@@ -196,13 +218,13 @@ plot_graph <- function(outcome_num,
   if (len_pc == 0) {
     df <- df %>%
       add_row(exposure_type = "Practice Characteristics", exposure = "")
-      facet_labels <- c("Practice Characteristics" = "Practice Characteristics (none selected)")
+    facet_labels <- c("Practice Characteristics" = "Practice Characteristics (none selected)")
   }
   if (len_cm == 0) {
     df <- df %>%
       add_row(exposure_type = "Patient Case-mix", exposure = "")
-      facet_labels["Patient Case-mix"] <- "Patient Case-mix (percentage of patients in practice) (none selected)"
-  } 
+    facet_labels["Patient Case-mix"] <- "Patient Case-mix (percentage of patients in practice) (none selected)"
+  }
 
   df$exposure_type <- factor(
     df$exposure_type,
@@ -256,11 +278,15 @@ plot_graph <- function(outcome_num,
       x = "Incidence Rate Ratio (IRR)",
       y = "General Practice Characteristics"
     ) +
-    scale_y_discrete( 
+    scale_y_discrete(
       breaks = order_exposures,
       labels = sapply(exposure_labels[order_exposures], make_labels)
     ) +
-    xlim(0.6, 1.6) +
+    scale_x_log10(
+      breaks = 1.6^((-3:3) / 3),
+      labels = function(x) format(round(x, 1), nsmall = 1)
+    ) +
+    coord_cartesian(xlim = c(0.6, 1.6)) +
     facet_wrap2(
       exposure_type ~ .,
       ncol = 1,
@@ -280,8 +306,8 @@ plot_graph <- function(outcome_num,
         face = "bold"
       ),
       axis.title.y = element_blank(),
-      axis.title.x = if (page_num != 3 && (outcome_num %in% c(1, 2, 4, 5))
-      || (page_num == 3 && outcome_num %in% c(1, 2, 3, 7))) {
+      axis.title.x = if (page_num != 3 && (outcome_num %in% c(1, 2, 4, 5)) ||
+        (page_num == 3 && outcome_num %in% c(1, 2, 3, 7))) {
         element_text(
           size = 25,
           hjust = 1.4,
@@ -290,8 +316,8 @@ plot_graph <- function(outcome_num,
       } else {
         element_blank()
       },
-      axis.text.y = if ((page_num != 3 && outcome_num %in% c(1, 2, 4, 5))
-      || page_num == 3 && outcome_num %in% c(1, 2, 3, 7)) {
+      axis.text.y = if ((page_num != 3 && outcome_num %in% c(1, 2, 4, 5)) ||
+        page_num == 3 && outcome_num %in% c(1, 2, 3, 7)) {
         ggtext::element_markdown(size = 16, lineheight = 1, hjust = 1)
       } else {
         element_blank()
